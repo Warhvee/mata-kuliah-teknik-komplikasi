@@ -1,0 +1,153 @@
+{
+  "experiment_1_register_allocation": {
+    "experiment": "register_allocation",
+    "results": [
+      {
+        "target_nodes": 50,
+        "actual_nodes": 59,
+        "actual_edges": 772,
+        "graph_density": 0.451198129748685,
+        "chaitin": {
+          "colors_used": 16,
+          "spilled": 6,
+          "time_sec": 0.0006117820739746094
+        },
+        "gnn": {
+          "train_time_sec": 0.04771018028259277,
+          "inference_time_sec": 7.104873657226562e-05,
+          "repair_time_sec": 0.0003032684326171875,
+          "final_loss": 0.05883123517586983,
+          "spilled_after_repair": 15,
+          "remaining_conflicts": 0
+        }
+      },
+      {
+        "target_nodes": 200,
+        "actual_nodes": 217,
+        "actual_edges": 11642,
+        "graph_density": 0.49675712578938386,
+        "chaitin": {
+          "colors_used": 16,
+          "spilled": 84,
+          "time_sec": 0.006547689437866211
+        },
+        "gnn": {
+          "train_time_sec": 0.3106563091278076,
+          "inference_time_sec": 0.00021386146545410156,
+          "repair_time_sec": 0.001378774642944336,
+          "final_loss": 0.05881879966793974,
+          "spilled_after_repair": 170,
+          "remaining_conflicts": 0
+        }
+      },
+      {
+        "target_nodes": 1000,
+        "actual_nodes": 1066,
+        "actual_edges": 95607,
+        "graph_density": 0.16842745025500092,
+        "chaitin": {
+          "colors_used": 16,
+          "spilled": 466,
+          "time_sec": 0.13024520874023438
+        },
+        "gnn": {
+          "train_time_sec": 5.108318567276001,
+          "inference_time_sec": 0.0032052993774414062,
+          "repair_time_sec": 0.012243032455444336,
+          "final_loss": 0.058840942071016665,
+          "spilled_after_repair": 942,
+          "remaining_conflicts": 0
+        }
+      }
+    ]
+  },
+  "experiment_2_scheduling": {
+    "experiment": "scheduling",
+    "num_instructions": 38,
+    "num_dependency_edges": 69,
+    "hlf": {
+      "cycles": 20,
+      "time_sec": 0.0006470680236816406
+    },
+    "quantum_100_iter": {
+      "cycles": 39,
+      "valid": false,
+      "dependency_violations": 0,
+      "resource_violations": 8,
+      "time_sec": 0.00455021858215332
+    },
+    "quantum_realistic_budget": {
+      "cycles": 32,
+      "valid": true,
+      "converged_at_iteration": 2623,
+      "time_sec": 0.8514490127563477
+    },
+    "target_criteria_met": false
+  },
+  "experiment_3_rl_optimization": {
+    "experiment": "rl_optimization",
+    "default_scenario": {
+      "policy": {
+        "small_loop": "O3",
+        "medium_loop": "O3",
+        "large_loop": "O3",
+        "xlarge_loop": "O3",
+        "tiny_straight": "O3",
+        "small_straight": "O3",
+        "medium_straight": "O3"
+      },
+      "speedup_vs_o3_static_pct": 0.0,
+      "target_15pct_met": false
+    },
+    "budget_constrained_scenario": {
+      "budget_sec": 1.0,
+      "reward_o3_static_baseline": -26.495199249857677,
+      "seed_results": [
+        {
+          "seed": 0,
+          "total_reward_rl": -24.34203590939849,
+          "improvement": 2.1531633404591872,
+          "policy": {
+            "small_loop": "O3",
+            "medium_loop": "O3",
+            "large_loop": "O1",
+            "xlarge_loop": "O2",
+            "tiny_straight": "O3",
+            "small_straight": "O3",
+            "medium_straight": "O3"
+          }
+        },
+        {
+          "seed": 1,
+          "total_reward_rl": -23.893819299790447,
+          "improvement": 2.60137995006723,
+          "policy": {
+            "small_loop": "O3",
+            "medium_loop": "O3",
+            "large_loop": "O1",
+            "xlarge_loop": "O1",
+            "tiny_straight": "O3",
+            "small_straight": "O3",
+            "medium_straight": "O3"
+          }
+        },
+        {
+          "seed": 2,
+          "total_reward_rl": -23.646708456132,
+          "improvement": 2.848490793725677,
+          "policy": {
+            "small_loop": "O3",
+            "medium_loop": "O3",
+            "large_loop": "O1",
+            "xlarge_loop": "O1",
+            "tiny_straight": "O3",
+            "small_straight": "O3",
+            "medium_straight": "O3"
+          }
+        }
+      ],
+      "avg_improvement": 2.5343446947506982
+    }
+  },
+  "total_experiment_time_sec": 233.9252119064331
+}

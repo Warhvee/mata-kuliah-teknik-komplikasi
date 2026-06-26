@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QACO — Dashboard Hasil Eksperimen</title>
+<style>
+  :root{
+    --bg:           #0b1410;
+    --bg-panel:     #101d17;
+    --bg-panel-2:   #142219;
+    --line:         #24382c;
+    --line-soft:    #1a2a20;
+    --ink:          #e7f0e8;
+    --ink-dim:      #93a89a;
+    --ink-faint:    #5d7468;
+    --accent:       #5be3a4;
+    --accent-dim:   #2c5942;
+    --warn:         #ffb454;
+    --warn-dim:     #4a3a1e;
+    --bad:          #ff6b5e;
+    --bad-dim:      #4a241e;
+    --good:         #5be3a4;
+    --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Inter", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(91,227,164,0.07), transparent 60%),
+      radial-gradient(700px 400px at 0% 100%, rgba(255,180,84,0.04), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(var(--line-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size:42px 42px;
+    opacity:0.35;
+    mask-image: linear-gradient(to bottom, black, black 30%, transparent 85%);
+  }
+
+  .wrap{ position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:0 28px 120px; }
+
+  header.hero{
+    padding:64px 0 40px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:48px;
+  }
+  .kicker{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:18px;
+  }
+  .kicker .dot{
+    width:7px; height:7px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-dim);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  @media (prefers-reduced-motion:reduce){ .kicker .dot{animation:none;} }
+
+  h1.title{
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:clamp(28px, 4vw, 44px);
+    letter-spacing:-0.01em;
+    margin:0 0 14px;
+    color:var(--ink);
+  }
+  h1.title .accent{ color:var(--accent); }
+
+  .subtitle{
+    color:var(--ink-dim);
+    font-size:16px;
+    max-width:680px;
+    margin:0 0 28px;
+  }
+
+  .meta-row{
+    display:flex; flex-wrap:wrap; gap:10px;
+  }
+  .pill{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    background:var(--bg-panel);
+  }
+  .pill b{ color:var(--ink); font-weight:600; }
+  .pill.tag-fail{ border-color:var(--bad-dim); color:var(--bad); background:rgba(255,107,94,0.07); }
+  .pill.tag-pass{ border-color:var(--accent-dim); color:var(--accent); background:rgba(91,227,164,0.07); }
+
+  section.block{ margin-bottom:84px; }
+
+  .sec-head{
+    display:flex; align-items:baseline; gap:16px;
+    margin-bottom:8px;
+    flex-wrap:wrap;
+  }
+  .sec-num{
+    font-family:var(--mono);
+    color:var(--ink-faint);
+    font-size:14px;
+  }
+  .sec-title{
+    font-family:var(--mono);
+    font-size:22px;
+    font-weight:600;
+    color:var(--ink);
+    margin:0;
+  }
+  .sec-verdict{
+    margin-left:auto;
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:5px 11px;
+    border-radius:6px;
+    white-space:nowrap;
+  }
+  .sec-verdict.fail{ background:var(--bad-dim); color:var(--bad); }
+  .sec-verdict.pass{ background:var(--accent-dim); color:var(--accent); }
+  .sec-verdict.mixed{ background:var(--warn-dim); color:var(--warn); }
+
+  .sec-desc{
+    color:var(--ink-dim);
+    max-width:760px;
+    margin:0 0 28px;
+    font-size:15px;
+  }
+  .sec-desc code{
+    font-family:var(--mono);
+    background:var(--bg-panel-2);
+    padding:1px 6px;
+    border-radius:4px;
+    font-size:0.9em;
+    color:var(--ink);
+  }
+
+  .stat-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:28px;
+  }
+  .stat{
+    background:var(--bg-panel);
+    padding:20px 18px;
+  }
+  .stat-label{
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    margin-bottom:10px;
+  }
+  .stat-value{
+    font-family:var(--mono);
+    font-size:26px;
+    font-weight:600;
+    color:var(--ink);
+    line-height:1.1;
+  }
+  .stat-value.good{ color:var(--good); }
+  .stat-value.bad{ color:var(--bad); }
+  .stat-value.warn{ color:var(--warn); }
+  .stat-sub{
+    font-size:12px;
+    color:var(--ink-faint);
+    margin-top:6px;
+  }
+
+  .chart-panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:24px 24px 8px;
+    margin-bottom:24px;
+  }
+  .chart-title{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--ink-dim);
+    margin:0 0 20px;
+    display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+    flex-wrap:wrap;
+  }
+  .chart-title .unit{ color:var(--ink-faint); font-size:11px; }
+
+  .bars{ display:flex; flex-direction:column; gap:14px; }
+  .bar-row{ display:grid; grid-template-columns:148px 1fr 90px; gap:14px; align-items:center; }
+  .bar-row .b-label{
+    font-family:var(--mono); font-size:12.5px; color:var(--ink-dim);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .bar-track{
+    position:relative;
+    height:22px;
+    background:var(--bg-panel-2);
+    border-radius:5px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    position:absolute; left:0; top:0; bottom:0;
+    border-radius:5px;
+    width:0%;
+    transition:width 1.1s cubic-bezier(.16,.84,.44,1);
+  }
+  .bar-fill.c-accent{ background:linear-gradient(90deg, var(--accent-dim), var(--accent)); }
+  .bar-fill.c-bad{ background:linear-gradient(90deg, var(--bad-dim), var(--bad)); }
+  .bar-fill.c-warn{ background:linear-gradient(90deg, var(--warn-dim), var(--warn)); }
+  .bar-fill.c-ink{ background:linear-gradient(90deg, #2a3a32, #6f8a7a); }
+  .bar-row .b-value{
+    font-family:var(--mono); font-size:13px; color:var(--ink); text-align:right;
+    white-space:nowrap;
+  }
+
+  .table-wrap{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:24px;
+    overflow-x:auto;
+  }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  thead th{
+    text-align:left;
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-faint);
+    padding:13px 16px;
+    border-bottom:1px solid var(--line);
+    background:var(--bg-panel-2);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:13px 16px;
+    border-bottom:1px solid var(--line-soft);
+    font-family:var(--mono);
+    color:var(--ink-dim);
+    white-space:nowrap;
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:var(--bg-panel-2); }
+  td.emph{ color:var(--ink); font-weight:600; }
+  td.good{ color:var(--good); }
+  td.bad{ color:var(--bad); }
+  td.warn{ color:var(--warn); }
+  .badge{
+    display:inline-block; font-family:var(--mono); font-size:11px;
+    padding:2px 8px; border-radius:4px;
+  }
+  .badge.ok{ background:var(--accent-dim); color:var(--accent); }
+  .badge.no{ background:var(--bad-dim); color:var(--bad); }
+
+  .callout{
+    border-left:3px solid var(--warn);
+    background:rgba(255,180,84,0.05);
+    padding:16px 20px;
+    border-radius:0 8px 8px 0;
+    font-size:14px;
+    color:var(--ink-dim);
+    margin:20px 0;
+  }
+  .callout.good{ border-left-color:var(--good); background:rgba(91,227,164,0.05); }
+  .callout b{ color:var(--ink); }
+  .callout .tag{
+    font-family:var(--mono); font-size:10.5px; text-transform:uppercase;
+    letter-spacing:0.08em; color:var(--warn); display:block; margin-bottom:6px;
+  }
+  .callout.good .tag{ color:var(--good); }
+
+  .policy-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px,1fr));
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .policy-card{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px 16px;
+  }
+  .policy-fn{
+    font-family:var(--mono); font-size:11px; color:var(--ink-faint);
+    text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;
+  }
+  .policy-action{
+    font-family:var(--mono); font-size:20px; font-weight:700;
+  }
+  .policy-action.O1{ color:var(--bad); }
+  .policy-action.O2{ color:var(--warn); }
+  .policy-action.O3{ color:var(--accent); }
+
+  .seed-tabs{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .seed-tab{
+    font-family:var(--mono); font-size:12.5px;
+    padding:7px 14px; border-radius:6px;
+    border:1px solid var(--line);
+    background:var(--bg-panel);
+    color:var(--ink-dim);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .seed-tab:hover{ border-color:var(--accent-dim); color:var(--ink); }
+  .seed-tab.active{ background:var(--accent-dim); border-color:var(--accent); color:var(--accent); }
+  .seed-panel{ display:none; }
+  .seed-panel.active{ display:block; }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding-top:32px;
+    color:var(--ink-faint);
+    font-size:13px;
+  }
+  footer a{ color:var(--accent); text-decoration:none; }
+  footer .grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+    gap:24px; margin-bottom:28px;
+  }
+  footer h4{
+    font-family:var(--mono); font-size:12px; color:var(--ink-dim);
+    text-transform:uppercase; letter-spacing:0.06em; margin:0 0 10px;
+  }
+  footer ul{ margin:0; padding:0; list-style:none; }
+  footer li{ margin-bottom:6px; }
+
+  nav.toc{
+    position:fixed; right:24px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:14px;
+    z-index:5;
+  }
+  nav.toc a{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--line);
+    border:1px solid var(--line);
+    transition:all .2s ease;
+    position:relative;
+    display:block;
+  }
+  nav.toc a:hover, nav.toc a.active{ background:var(--accent); border-color:var(--accent); }
+  nav.toc a .tip{
+    position:absolute; right:18px; top:-7px;
+    font-family:var(--mono); font-size:11px; color:var(--ink-dim);
+    background:var(--bg-panel); border:1px solid var(--line);
+    padding:4px 9px; border-radius:5px; white-space:nowrap;
+    opacity:0; pointer-events:none; transition:opacity .15s ease;
+  }
+  nav.toc a:hover .tip{ opacity:1; }
+  @media (max-width:900px){ nav.toc{ display:none; } }
+
+  @media (max-width:640px){
+    .wrap{ padding:0 18px 80px; }
+    header.hero{ padding:40px 0 28px; }
+    .bar-row{ grid-template-columns:100px 1fr 70px; gap:8px; }
+    .bar-row .b-label{ font-size:11px; }
+    .bar-row .b-value{ font-size:11.5px; }
+    table{ font-size:12px; }
+  }
+
+  ::selection{ background:var(--accent-dim); color:var(--ink); }
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-hidden="true">
+  <a href="#overview" data-tip="Overview"><span class="tip">Overview</span></a>
+  <a href="#regalloc" data-tip="Register Allocation"><span class="tip">01 Register Alloc</span></a>
+  <a href="#scheduling" data-tip="Scheduling"><span class="tip">02 Scheduling</span></a>
+  <a href="#rl" data-tip="RL Optimization"><span class="tip">03 RL Optimization</span></a>
+  <a href="#verdict" data-tip="Verdict"><span class="tip">Verdict</span></a>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero" id="overview">
+    <div class="kicker"><span class="dot"></span>EXPERIMENT LOG — STATIC REPORT, NO BACKEND</div>
+    <h1 class="title">QACO <span class="accent">/</span> Dashboard Hasil Eksperimen</h1>
+    <p class="subtitle">
+      Tiga komponen machine-learning-untuk-compiler diuji terhadap baseline klasik.
+      Halaman ini membaca <code>experiment_results.json</code> langsung — tidak ada server,
+      tidak ada perhitungan ulang. Semua angka diambil persis dari hasil <code>run_all_experiments.py</code>.
+    </p>
+    <div class="meta-row" id="meta-row"></div>
+  </header>
+
+  <section class="block" id="regalloc">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2 class="sec-title">GNN vs Chaitin-Briggs — Register Allocation</h2>
+      <span class="sec-verdict mixed">Trade-off, bukan kemenangan</span>
+    </div>
+    <p class="sec-desc">
+      GNN dibangun dari scratch (numpy, tanpa PyTorch) untuk memprediksi pewarnaan register
+      dari interference graph. Dibandingkan dengan algoritma klasik <code>Chaitin-Briggs</code>
+      pada tiga skala graph, sampai 1000+ node sesuai kriteria minimum proyek.
+    </p>
+
+    <div class="stat-grid" id="regalloc-stats"></div>
+
+    <div class="chart-panel">
+      <div class="chart-title">
+        <span>Jumlah register yang harus di-spill (lebih kecil = lebih baik)</span>
+        <span class="unit">tiga skala graph</span>
+      </div>
+      <div class="bars" id="regalloc-spill-bars"></div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-title">
+        <span>Waktu eksekusi pada N=1066 (lebih kecil = lebih cepat)</span>
+        <span class="unit">detik</span>
+      </div>
+      <div class="bars" id="regalloc-time-bars"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>N target</th><th>N aktual</th><th>Edges</th><th>Density</th>
+              <th>Chaitin: spill</th><th>Chaitin: waktu</th>
+              <th>GNN: spill</th><th>GNN: latih</th><th>GNN: inferensi</th><th>Conflict tersisa</th></tr>
+        </thead>
+        <tbody id="regalloc-table"></tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <span class="tag">Hasil jujur</span>
+      GNN <b>selalu menghasilkan alokasi valid</b> (0 conflict, dijamin lewat mekanisme repair),
+      dan inferensinya jauh lebih cepat dari Chaitin-Briggs. Tapi jumlah register yang
+      di-spill konsisten <b>~2× lebih banyak</b> — GNN belum mengungguli heuristik klasik dalam kualitas alokasi.
+    </div>
+  </section>
+
+  <section class="block" id="scheduling">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2 class="sec-title">Quantum-Inspired Annealing vs List Scheduling (HLF)</h2>
+      <span class="sec-verdict fail">Target tidak tercapai</span>
+    </div>
+    <p class="sec-desc">
+      "Quantum-inspired" di sini = formulasi <code>QUBO</code> diselesaikan dengan
+      <code>simulated annealing</code> klasik — bukan quantum hardware sungguhan.
+      Target awal proyek: konvergen ke schedule valid dalam <b>&lt;100 iterasi</b>.
+    </p>
+
+    <div class="stat-grid" id="sched-stats"></div>
+
+    <div class="chart-panel">
+      <div class="chart-title">
+        <span>Cycle count hasil scheduling (lebih kecil = lebih cepat dieksekusi)</span>
+        <span class="unit">38 instruksi, 69 dependency edge</span>
+      </div>
+      <div class="bars" id="sched-bars"></div>
+    </div>
+
+    <div class="callout">
+      <span class="tag">Hasil jujur</span>
+      Pada budget 100 iterasi (target awal), hasil scheduling <b>masih invalid</b>
+      (melanggar resource constraint). Baru konvergen ke solusi valid pada iterasi ke-2623 —
+      sekitar <b>26× lebih banyak</b> dari target — dan hasil akhirnya (32 cycle) masih
+      lebih lambat dari list scheduling klasik (20 cycle).
+    </div>
+  </section>
+
+  <section class="block" id="rl">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2 class="sec-title">RL Agent — Adaptive Optimization Level</h2>
+      <span class="sec-verdict mixed">Gagal default, berhasil saat ada trade-off</span>
+    </div>
+    <p class="sec-desc">
+      Q-learning tabular (dari scratch) memilih level <code>{O1, O2, O3}</code> per fungsi.
+      Target awal: speedup &gt;15% dibanding -O3 statis.
+    </p>
+
+    <h3 style="font-family:var(--mono); font-size:14px; color:var(--ink-dim); margin:28px 0 12px; text-transform:uppercase; letter-spacing:0.05em;">
+      Skenario default — pipeline asli
+    </h3>
+    <div class="stat-grid" id="rl-default-stats"></div>
+    <div class="policy-grid" id="rl-default-policy"></div>
+    <div class="callout">
+      <span class="tag">Hasil jujur</span>
+      RL agent <b>selalu memilih O3</b> untuk semua 7 fungsi → speedup 0% vs O3-static.
+      Bukan RL yang gagal belajar — opsi O3 di pipeline kami memang <i>strictly dominant</i>
+      (selalu sama-atau-lebih-baik di semua dimensi), jadi tidak ada trade-off untuk dipelajari.
+    </div>
+
+    <h3 style="font-family:var(--mono); font-size:14px; color:var(--ink-dim); margin:36px 0 12px; text-transform:uppercase; letter-spacing:0.05em;">
+      Skenario tambahan — compile-time budget ketat (hipotetis, untuk pembuktian)
+    </h3>
+    <p class="sec-desc">
+      Skenario ini didesain khusus agar O3 punya kelemahan nyata (compile time mahal
+      dikenai penalti berat) — untuk membuktikan algoritma RL-nya benar secara teknis.
+    </p>
+    <div class="seed-tabs" id="seed-tabs"></div>
+    <div id="seed-panels"></div>
+    <div class="callout good">
+      <span class="tag">Hasil jujur</span>
+      Saat ada trade-off nyata, RL agent <b>konsisten memilih O1</b> untuk fungsi besar
+      (compile time O3 kelewat mahal) di seluruh 3 seed yang diuji, dengan peningkatan reward
+      rata-rata <b>+2.53</b> dibanding selalu pakai O3. Ini membuktikan algoritmanya bekerja —
+      hanya butuh trade-off yang memang ada.
+    </div>
+  </section>
+
+  <section class="block" id="verdict">
+    <div class="sec-head">
+      <span class="sec-num">—</span>
+      <h2 class="sec-title">Ringkasan Kriteria Kesulitan</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:46%">Kriteria</th><th>Status</th><th>Keterangan singkat</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="emph">Implementasi from scratch (tanpa lib ML)</td>
+            <td><span class="badge ok">TERCAPAI</span></td>
+            <td>GNN &amp; Q-learning murni NumPy, gradient terverifikasi</td>
+          </tr>
+          <tr>
+            <td class="emph">GNN tangani interference graph 1000+ node</td>
+            <td><span class="badge ok">TERCAPAI</span></td>
+            <td>Diuji sampai 1066 node, 95.607 edge</td>
+          </tr>
+          <tr>
+            <td class="emph">Quantum annealing konvergen &lt;100 iterasi</td>
+            <td><span class="badge no">TIDAK TERCAPAI</span></td>
+            <td>Realitanya butuh ~2623 iterasi</td>
+          </tr>
+          <tr>
+            <td class="emph">RL speedup &gt;15% vs -O3 static</td>
+            <td><span class="badge no">TIDAK TERCAPAI</span></td>
+            <td>0% di skenario default (lihat catatan di atas)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div class="grid">
+      <div>
+        <h4>Tentang halaman ini</h4>
+        <ul>
+          <li>File statis, dibuka langsung di browser</li>
+          <li>Tidak ada server / backend / fetch jaringan</li>
+          <li>Data dibaca dari <code style="font-family:var(--mono)">experiment_results.json</code> (di-embed langsung)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Sumber data</h4>
+        <ul>
+          <li>Dihasilkan oleh <code style="font-family:var(--mono)">run_all_experiments.py</code></li>
+          <li>Lihat laporan lengkap: <code style="font-family:var(--mono)">report/QACO_Laporan_Teknis.docx</code></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Catatan kejujuran</h4>
+        <ul>
+          <li>Benchmark sintetis, bukan gcc/llvm-testsuite resmi</li>
+          <li>"Quantum-inspired" = simulated annealing klasik</li>
+          <li>Profiler IPC/cache-miss adalah estimasi statis</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const DATA = {"experiment_1_register_allocation": {"experiment": "register_allocation", "results": [{"target_nodes": 50, "actual_nodes": 59, "actual_edges": 772, "graph_density": 0.451198129748685, "chaitin": {"colors_used": 16, "spilled": 6, "time_sec": 0.0006117820739746094}, "gnn": {"train_time_sec": 0.04771018028259277, "inference_time_sec": 7.104873657226562e-05, "repair_time_sec": 0.0003032684326171875, "final_loss": 0.05883123517586983, "spilled_after_repair": 15, "remaining_conflicts": 0}}, {"target_nodes": 200, "actual_nodes": 217, "actual_edges": 11642, "graph_density": 0.49675712578938386, "chaitin": {"colors_used": 16, "spilled": 84, "time_sec": 0.006547689437866211}, "gnn": {"train_time_sec": 0.3106563091278076, "inference_time_sec": 0.00021386146545410156, "repair_time_sec": 0.001378774642944336, "final_loss": 0.05881879966793974, "spilled_after_repair": 170, "remaining_conflicts": 0}}, {"target_nodes": 1000, "actual_nodes": 1066, "actual_edges": 95607, "graph_density": 0.16842745025500092, "chaitin": {"colors_used": 16, "spilled": 466, "time_sec": 0.13024520874023438}, "gnn": {"train_time_sec": 5.108318567276001, "inference_time_sec": 0.0032052993774414062, "repair_time_sec": 0.012243032455444336, "final_loss": 0.058840942071016665, "spilled_after_repair": 942, "remaining_conflicts": 0}}]}, "experiment_2_scheduling": {"experiment": "scheduling", "num_instructions": 38, "num_dependency_edges": 69, "hlf": {"cycles": 20, "time_sec": 0.0006470680236816406}, "quantum_100_iter": {"cycles": 39, "valid": false, "dependency_violations": 0, "resource_violations": 8, "time_sec": 0.00455021858215332}, "quantum_realistic_budget": {"cycles": 32, "valid": true, "converged_at_iteration": 2623, "time_sec": 0.8514490127563477}, "target_criteria_met": false}, "experiment_3_rl_optimization": {"experiment": "rl_optimization", "default_scenario": {"policy": {"small_loop": "O3", "medium_loop": "O3", "large_loop": "O3", "xlarge_loop": "O3", "tiny_straight": "O3", "small_straight": "O3", "medium_straight": "O3"}, "speedup_vs_o3_static_pct": 0.0, "target_15pct_met": false}, "budget_constrained_scenario": {"budget_sec": 1.0, "reward_o3_static_baseline": -26.495199249857677, "seed_results": [{"seed": 0, "total_reward_rl": -24.34203590939849, "improvement": 2.1531633404591872, "policy": {"small_loop": "O3", "medium_loop": "O3", "large_loop": "O1", "xlarge_loop": "O2", "tiny_straight": "O3", "small_straight": "O3", "medium_straight": "O3"}}, {"seed": 1, "total_reward_rl": -23.893819299790447, "improvement": 2.60137995006723, "policy": {"small_loop": "O3", "medium_loop": "O3", "large_loop": "O1", "xlarge_loop": "O1", "tiny_straight": "O3", "small_straight": "O3", "medium_straight": "O3"}}, {"seed": 2, "total_reward_rl": -23.646708456132, "improvement": 2.848490793725677, "policy": {"small_loop": "O3", "medium_loop": "O3", "large_loop": "O1", "xlarge_loop": "O1", "tiny_straight": "O3", "small_straight": "O3", "medium_straight": "O3"}}], "avg_improvement": 2.5343446947506982}}, "total_experiment_time_sec": 233.9252119064331};
+
+function fmt(n, d=2){ return Number(n).toLocaleString('id-ID', {maximumFractionDigits:d, minimumFractionDigits:0}); }
+function fmtSec(n){
+  if(n < 0.001) return (n*1000).toFixed(3) + " ms";
+  if(n < 1) return (n*1000).toFixed(1) + " ms";
+  return n.toFixed(2) + " s";
+}
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; }
+
+function makeBarRow(label, value, max, valueText, colorClass){
+  const row = el('div','bar-row');
+  row.appendChild(el('div','b-label', label));
+  const track = el('div','bar-track');
+  const fill = el('div','bar-fill '+colorClass);
+  track.appendChild(fill);
+  row.appendChild(track);
+  row.appendChild(el('div','b-value', valueText));
+  requestAnimationFrame(()=> requestAnimationFrame(()=>{
+    fill.style.width = Math.max(2, Math.min(100, (value/max)*100)) + '%';
+  }));
+  return row;
+}
+
+(function(){
+  const meta = document.getElementById('meta-row');
+  const totalT = DATA.total_experiment_time_sec;
+  const items = [
+    `<b>${(totalT/60).toFixed(1)} menit</b> total eksekusi`,
+    `<b>3</b> komponen ML diuji`,
+    `<b>1066</b> node graph terbesar`,
+  ];
+  items.forEach(t => meta.appendChild(el('span','pill', t)));
+  meta.appendChild(el('span','pill tag-fail', '2 dari 4 target kuantitatif gagal'));
+  meta.appendChild(el('span','pill tag-pass', 'semua komponen jalan end-to-end'));
+})();
+
+(function(){
+  const results = DATA.experiment_1_register_allocation.results;
+  const big = results[results.length-1];
+
+  const statGrid = document.getElementById('regalloc-stats');
+  const stats = [
+    {label:'GNN inferensi vs Chaitin', value: (big.chaitin.time_sec/big.gnn.inference_time_sec).toFixed(0)+'×', sub:'lebih cepat', cls:'good'},
+    {label:'GNN spill (N=1066)', value: big.gnn.spilled_after_repair, sub:'register di-spill', cls:'bad'},
+    {label:'Chaitin spill (N=1066)', value: big.chaitin.spilled, sub:'register di-spill', cls:'good'},
+    {label:'Conflict tersisa (GNN)', value: big.gnn.remaining_conflicts, sub:'selalu 0 — valid terjamin', cls:'good'},
+  ];
+  stats.forEach(s=>{
+    const card = el('div','stat');
+    card.appendChild(el('div','stat-label', s.label));
+    card.appendChild(el('div','stat-value '+s.cls, s.value));
+    card.appendChild(el('div','stat-sub', s.sub));
+    statGrid.appendChild(card);
+  });
+
+  const spillBars = document.getElementById('regalloc-spill-bars');
+  const maxSpill = Math.max(...results.map(r=>Math.max(r.chaitin.spilled, r.gnn.spilled_after_repair)));
+  results.forEach(r=>{
+    spillBars.appendChild(makeBarRow(`Chaitin N=${r.actual_nodes}`, r.chaitin.spilled, maxSpill, r.chaitin.spilled+' spill', 'c-accent'));
+    spillBars.appendChild(makeBarRow(`GNN N=${r.actual_nodes}`, r.gnn.spilled_after_repair, maxSpill, r.gnn.spilled_after_repair+' spill', 'c-bad'));
+  });
+
+  const timeBars = document.getElementById('regalloc-time-bars');
+  const timeEntries = [
+    {label:'Chaitin', value: big.chaitin.time_sec, cls:'c-accent'},
+    {label:'GNN latih (300x)', value: big.gnn.train_time_sec, cls:'c-warn'},
+    {label:'GNN inferensi', value: big.gnn.inference_time_sec, cls:'c-bad'},
+  ];
+  const maxTime = Math.max(...timeEntries.map(t=>t.value));
+  timeEntries.forEach(t=> timeBars.appendChild(makeBarRow(t.label, t.value, maxTime, fmtSec(t.value), t.cls)));
+
+  const tbody = document.getElementById('regalloc-table');
+  results.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.target_nodes}</td>
+      <td class="emph">${r.actual_nodes}</td>
+      <td>${fmt(r.actual_edges,0)}</td>
+      <td>${(r.graph_density*100).toFixed(1)}%</td>
+      <td class="good">${r.chaitin.spilled}</td>
+      <td>${fmtSec(r.chaitin.time_sec)}</td>
+      <td class="bad">${r.gnn.spilled_after_repair}</td>
+      <td>${fmtSec(r.gnn.train_time_sec)}</td>
+      <td class="good">${fmtSec(r.gnn.inference_time_sec)}</td>
+      <td class="good">${r.gnn.remaining_conflicts}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+})();
+
+(function(){
+  const d = DATA.experiment_2_scheduling;
+  const statGrid = document.getElementById('sched-stats');
+  const stats = [
+    {label:'HLF cycles (baseline)', value:d.hlf.cycles, sub:'deterministik, 1 pass', cls:'good'},
+    {label:'Quantum @ 100 iter', value:'INVALID', sub:`${d.quantum_100_iter.resource_violations} resource violation`, cls:'bad'},
+    {label:'Konvergen valid pada', value:'iter #'+fmt(d.quantum_realistic_budget.converged_at_iteration,0), sub:'~26× target awal', cls:'warn'},
+    {label:'Quantum cycles (valid)', value:d.quantum_realistic_budget.cycles, sub:(d.quantum_realistic_budget.cycles/d.hlf.cycles).toFixed(2)+'× lebih lambat dari HLF', cls:'bad'},
+  ];
+  stats.forEach(s=>{
+    const card = el('div','stat');
+    card.appendChild(el('div','stat-label', s.label));
+    card.appendChild(el('div','stat-value '+s.cls, s.value));
+    card.appendChild(el('div','stat-sub', s.sub));
+    statGrid.appendChild(card);
+  });
+
+  const bars = document.getElementById('sched-bars');
+  const maxCycle = Math.max(d.hlf.cycles, d.quantum_100_iter.cycles, d.quantum_realistic_budget.cycles);
+  bars.appendChild(makeBarRow('HLF (klasik)', d.hlf.cycles, maxCycle, d.hlf.cycles+' cycle — valid', 'c-accent'));
+  bars.appendChild(makeBarRow('Quantum @100 iter', d.quantum_100_iter.cycles, maxCycle, d.quantum_100_iter.cycles+' cycle — INVALID', 'c-bad'));
+  bars.appendChild(makeBarRow('Quantum @20k iter', d.quantum_realistic_budget.cycles, maxCycle, d.quantum_realistic_budget.cycles+' cycle — valid', 'c-warn'));
+})();
+
+(function(){
+  const d = DATA.experiment_3_rl_optimization;
+
+  const defStats = document.getElementById('rl-default-stats');
+  [
+    {label:'Speedup vs O3-static', value:d.default_scenario.speedup_vs_o3_static_pct.toFixed(1)+'%', sub:'target: >15%', cls:'bad'},
+    {label:'Target tercapai?', value:d.default_scenario.target_15pct_met ? 'YA':'TIDAK', sub:'lihat penjelasan di bawah', cls:'bad'},
+    {label:'Fungsi yang diuji', value:Object.keys(d.default_scenario.policy).length, sub:'semua pilih aksi yang sama', cls:'warn'},
+  ].forEach(s=>{
+    const card = el('div','stat');
+    card.appendChild(el('div','stat-label', s.label));
+    card.appendChild(el('div','stat-value '+s.cls, s.value));
+    card.appendChild(el('div','stat-sub', s.sub));
+    defStats.appendChild(card);
+  });
+
+  const defPolicy = document.getElementById('rl-default-policy');
+  Object.entries(d.default_scenario.policy).forEach(([fn, action])=>{
+    const card = el('div','policy-card');
+    card.appendChild(el('div','policy-fn', fn));
+    card.appendChild(el('div','policy-action '+action, action));
+    defPolicy.appendChild(card);
+  });
+
+  const tabsWrap = document.getElementById('seed-tabs');
+  const panelsWrap = document.getElementById('seed-panels');
+  const seedResults = d.budget_constrained_scenario.seed_results;
+  const baseline = d.budget_constrained_scenario.reward_o3_static_baseline;
+
+  seedResults.forEach((sr, idx)=>{
+    const tab = el('div','seed-tab'+(idx===0?' active':''), `seed=${sr.seed} &middot; +${sr.improvement.toFixed(2)}`);
+    tab.dataset.idx = idx;
+    tab.addEventListener('click', ()=>{
+      tabsWrap.querySelectorAll('.seed-tab').forEach(t=>t.classList.remove('active'));
+      panelsWrap.querySelectorAll('.seed-panel').forEach(p=>p.classList.remove('active'));
+      tab.classList.add('active');
+      panelsWrap.children[idx].classList.add('active');
+    });
+    tabsWrap.appendChild(tab);
+
+    const panel = el('div','seed-panel'+(idx===0?' active':''));
+    const statRow = el('div','stat-grid');
+    [
+      {label:'Reward RL', value:sr.total_reward_rl.toFixed(2), cls:'good'},
+      {label:'Reward O3-static (baseline)', value:baseline.toFixed(2), cls:'bad'},
+      {label:'Improvement', value:'+'+sr.improvement.toFixed(2), cls:'good'},
+    ].forEach(s=>{
+      const card = el('div','stat');
+      card.appendChild(el('div','stat-label', s.label));
+      card.appendChild(el('div','stat-value '+s.cls, s.value));
+      statRow.appendChild(card);
+    });
+    panel.appendChild(statRow);
+
+    const policyGrid = el('div','policy-grid');
+    Object.entries(sr.policy).forEach(([fn, action])=>{
+      const card = el('div','policy-card');
+      card.appendChild(el('div','policy-fn', fn));
+      card.appendChild(el('div','policy-action '+action, action));
+      policyGrid.appendChild(card);
+    });
+    panel.appendChild(policyGrid);
+    panelsWrap.appendChild(panel);
+  });
+})();
+
+(function(){
+  const sections = document.querySelectorAll('section.block, header.hero');
+  const links = document.querySelectorAll('nav.toc a');
+  const map = {};
+  links.forEach(l=> map[l.getAttribute('href').slice(1)] = l);
+
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      const id = entry.target.id;
+      if(entry.isIntersecting && map[id]){
+        links.forEach(l=>l.classList.remove('active'));
+        map[id].classList.add('active');
+      }
+    });
+  }, {rootMargin:'-40% 0px -50% 0px'});
+
+  sections.forEach(s=> obs.observe(s));
+})();
+</script>
+</body>
+</html>
